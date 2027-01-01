@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#a78bfa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Raising Sim">
+<link rel="apple-touch-icon" href="./icon-192.jpg">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, #a8c0ff 0%, #c4b5fd 40%, #fbc2eb 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #333;
+    overflow: hidden;
+  }
+  .phone {
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: linear-gradient(180deg, #e0c3fc 0%, #8ec5fc 50%, #fbc2eb 100%);
+  }
+  .top-bar {
+    padding: 12px 16px;
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pet-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .pet {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff9, #7dd3fc 30%, #a78bfa 70%, #f0abfc);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15), inset 0 -10px 20px rgba(255,255,255,0.3);
+    position: relative;
+    transition: transform 0.3s ease;
+  }
+  .pet:hover { transform: scale(1.05); }
+  .eye {
+    position: absolute;
+    width: 28px;
+    height: 36px;
+    background: #1a1a2e;
+    border-radius: 50%;
+    top: 55px;
+  }
+  .eye.left { left: 45px; }
+  .eye.right { right: 45px; }
+  .eye::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: white;
+    border-radius: 50%;
+    top: 8px;
+    left: 6px;
+  }
+  .blush {
+    position: absolute;
+    width: 22px;
+    height: 14px;
+    background: #fda4af;
+    border-radius: 50%;
+    top: 95px;
+    opacity: 0.8;
+  }
+  .blush.left { left: 38px; }
+  .blush.right { right: 38px; }
+  .mouth {
+    position: absolute;
+    width: 28px;
+    height: 14px;
+    border-bottom: 4px solid #1a1a2e;
+    border-radius: 0 0 20px 20px;
+    bottom: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .controls {
+    padding: 16px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .btn {
+    flex: 1;
+    max-width: 160px;
+    padding: 16px;
+    border: none;
+    border-radius: 20px;
+    font-size: 16px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-stats { background: #a78bfa; }
+  .btn-action { background: #5eead4; }
+  .stats-panel {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    padding: 16px 20px 24px;
+    box-shadow: 0 -8px 30px rgba(0,0,0,0.12);
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+    z-index: 10;
+  }
+  .stats-panel.open { transform: translateY(0); }
+  .stat-row {
+    display: flex;
+    align-items: center;
+    margin: 8px 0;
+    gap: 10px;
+  }
+  .stat-label { width: 90px; font-size: 14px; font-weight: 500; }
+  .stat-bar-bg {
+    flex: 1;
+    height: 12px;
+    background: #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .stat-bar {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.4s ease;
+  }
+  .stat-value { width: 40px; text-align: right; font-size: 13px; font-weight: 600; }
+  .dropdown {
+    position: absolute;
+    bottom: 80px;
+    right: 20px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+    overflow: hidden;
+    display: none;
+    z-index: 20;
+    min-width: 140px;
+  }
+  .dropdown.open { display: block; }
+  .dropdown-item {
+    padding: 14px 18px;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:hover { background: #f9fafb; }
+  .toast {
+    position: absolute;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    color: white;
+    padding: 10px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 30;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="top-bar">
+    <span id="datetime"></span>
+    <span id="weather">☀️ 22°C</span>
+  </div>
+
+  <div class="pet-area">
+    <div class="pet" id="pet">
+      <div class="eye left"></div>
+      <div class="eye right"></div>
+      <div class="blush left"></div>
+      <div class="blush right"></div>
+      <div class="mouth"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-stats" id="statsBtn">Stats</button>
+    <button class="btn btn-action" id="actionBtn">Action</button>
+  </div>
+
+  <div class="stats-panel" id="statsPanel">
+    <div class="stat-row">
+      <span class="stat-label">Hungry</span>
+      <div class="stat-bar-bg"><div class="stat-bar" id="barHungry" style="background:#fb923c;width:40%"></div></div>
+      <span class="stat-value" id="valHungry">40%</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Happy</span>
+      <div class="stat-bar-bg"><div class="stat-bar" id="barHappy" style="background:#facc15;width:80%"></div></div>
+      <span class="stat-value" id="valHappy">80%</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Cleanness</span>
+      <div class="stat-bar-bg"><div class="stat-bar" id="barClean" style="background:#22d3ee;width:70%"></div></div>
+      <span class="stat-value" id="valClean">70%</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Weight</span>
+      <div class="stat-bar-bg"><div class="stat-bar" id="barWeight" style="background:#4ade80;width:50%"></div></div>
+      <span class="stat-value" id="valWeight">5.0 kg</span>
+    </div>
+  </div>
+
+  <div class="dropdown" id="actionDropdown">
+    <div class="dropdown-item" data-action="feed">🍰 Feed</div>
+    <div class="dropdown-item" data-action="play">🎈 Play</div>
+    <div class="dropdown-item" data-action="shower">🚿 Shower</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const stats = {
+  hungry: 40,
+  happy: 80,
+  cleanness: 70,
+  weight: 5.0
+};
+
+const els = {
+  datetime: document.getElementById('datetime'),
+  weather: document.getElementById('weather'),
+  statsBtn: document.getElementById('statsBtn'),
+  actionBtn: document.getElementById('actionBtn'),
+  statsPanel: document.getElementById('statsPanel'),
+  actionDropdown: document.getElementById('actionDropdown'),
+  toast: document.getElementById('toast'),
+  pet: document.getElementById('pet'),
+  barHungry: document.getElementById('barHungry'),
+  barHappy: document.getElementById('barHappy'),
+  barClean: document.getElementById('barClean'),
+  barWeight: document.getElementById('barWeight'),
+  valHungry: document.getElementById('valHungry'),
+  valHappy: document.getElementById('valHappy'),
+  valClean: document.getElementById('valClean'),
+  valWeight: document.getElementById('valWeight')
+};
+
+function updateDateTime() {
+  const now = new Date();
+  const options = { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+  els.datetime.textContent = now.toLocaleString('en-US', options);
+}
+setInterval(updateDateTime, 1000);
+updateDateTime();
+
+// Mock weather (rotate occasionally for demo)
+const weathers = ['☀️ 22°C', '⛅ 19°C', '🌧️ 16°C', '🌤️ 21°C'];
+let wIdx = 0;
+setInterval(() => {
+  wIdx = (wIdx + 1) % weathers.length;
+  els.weather.textContent = weathers[wIdx];
+}, 15000);
+
+function clamp(v, min = 0, max = 100) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function updateUI() {
+  els.barHungry.style.width = stats.hungry + '%';
+  els.valHungry.textContent = Math.round(stats.hungry) + '%';
+  els.barHappy.style.width = stats.happy + '%';
+  els.valHappy.textContent = Math.round(stats.happy) + '%';
+  els.barClean.style.width = stats.cleanness + '%';
+  els.valClean.textContent = Math.round(stats.cleanness) + '%';
+  // Weight as visual fill up to 20kg
+  const wPct = Math.min(100, (stats.weight / 20) * 100);
+  els.barWeight.style.width = wPct + '%';
+  els.valWeight.textContent = stats.weight.toFixed(1) + ' kg';
+
+  // Pet expression based on stats
+  if (stats.happy < 30 || stats.hungry > 80) {
+    els.pet.style.filter = 'saturate(0.6)';
+  } else {
+    els.pet.style.filter = 'none';
+  }
+}
+
+function showToast(msg) {
+  els.toast.textContent = msg;
+  els.toast.classList.add('show');
+  setTimeout(() => els.toast.classList.remove('show'), 1800);
+}
+
+function doAction(action) {
+  if (action === 'feed') {
+    stats.hungry = clamp(stats.hungry - 25);
+    stats.weight = Math.min(30, stats.weight + 0.4);
+    showToast('Yum! Hunger down, weight up');
+  } else if (action === 'play') {
+    stats.happy = clamp(stats.happy + 20);
+    showToast('Yay! Happiness up');
+  } else if (action === 'shower') {
+    stats.cleanness = clamp(stats.cleanness + 30);
+    showToast('Sparkling clean!');
+  }
+  updateUI();
+  els.actionDropdown.classList.remove('open');
+  // Bounce pet
+  els.pet.style.transform = 'scale(1.15)';
+  setTimeout(() => els.pet.style.transform = '', 200);
+}
+
+// Decay over time (every 5 seconds for demo; slower in real use)
+setInterval(() => {
+  stats.hungry = clamp(stats.hungry + 1.5);
+  stats.happy = clamp(stats.happy - 0.8);
+  stats.cleanness = clamp(stats.cleanness - 0.6);
+  updateUI();
+}, 5000);
+
+// Load/save with localStorage + time delta for basic offline progression
+function load() {
+  try {
+    const saved = localStorage.getItem('raisingSim');
+    if (saved) {
+      const data = JSON.parse(saved);
+      Object.assign(stats, data.stats);
+      const elapsed = (Date.now() - data.ts) / 1000; // seconds
+      // Apply offline decay (scaled)
+      stats.hungry = clamp(stats.hungry + elapsed * 0.05);
+      stats.happy = clamp(stats.happy - elapsed * 0.03);
+      stats.cleanness = clamp(stats.cleanness - elapsed * 0.02);
+    }
+  } catch (e) {}
+  updateUI();
+}
+function save() {
+  localStorage.setItem('raisingSim', JSON.stringify({ stats, ts: Date.now() }));
+}
+setInterval(save, 10000);
+window.addEventListener('beforeunload', save);
+load();
+
+// UI events
+els.statsBtn.addEventListener('click', () => {
+  els.statsPanel.classList.toggle('open');
+});
+els.actionBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  els.actionDropdown.classList.toggle('open');
+});
+document.querySelectorAll('.dropdown-item').forEach(item => {
+  item.addEventListener('click', () => doAction(item.dataset.action));
+});
+document.addEventListener('click', () => {
+  els.actionDropdown.classList.remove('open');
+});
+
+// Register service worker for offline + installable PWA
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</body>
+</html>
